@@ -12,7 +12,7 @@
 - Spiele ohne Antwort = **offen**, Eltern müssen ausdrücklich zusagen
 - Trainings: Standard **dabei**, Eltern melden nur ab
 - Benachrichtigungen: E-Mail + WhatsApp-Text + **Web Push** (Erinnerung „offen“, Hinweis am Termin, späte Änderung an Trainer; keine Spieltag-Erinnerung)
-- 4 Trainer (Martin + 3)
+- 4 Trainer: Schüler = Martin + Andreas, Jugend = Michael + Klemens (2026-11-14)
 - Änderungen nach dem Stichtag erlaubt (Trainer wird benachrichtigt)
 - Datenbank: Postgres bei Neon (Vercel Marketplace, Frankfurt)
 - Kein Chat; stattdessen Hinweis am Termin + Knopf „In WhatsApp teilen“
@@ -38,7 +38,7 @@ Was es stattdessen geben könnte:
 - [x] **Subdomain** `team.bretten-kangaroos.net` zeigt auf Vercel (A-Record `216.198.79.1`, kein CNAME wegen der Mail-Einträge auf `team`)
 - [x] **Neon** Grenzen des kostenlosen Plans geprüft (2026-11-01): 1 GB Speicher, 100 CU-Stunden und 5 GB Datentransfer pro Monat, Pause nach 5 Minuten ohne Zugriff. Reicht für ~20 Kinder weit. Über der Grenze pausiert die Datenbank bis zum Monatsende, Daten bleiben. Keine automatischen Backups, Wiederherstellung nur 6 Stunden zurück – deshalb eigenes wöchentliches Backup ([tech.md](tech.md), „Backup“).
 - [ ] **DPA** von Vercel und Neon im Verein ablegen
-- [ ] **Trainer:** Welcher der 3 weiteren Trainer betreut welches Team?
+- [x] **Trainer:** Schüler = Martin + Andreas, Jugend = Michael + Klemens (2026-11-14)
 - [ ] **Vorstand:** Zustimmung zum Datenschutz nötig?
 - [x] **Migration:** kein Export – Martin legt die ~20 Kinder und Familien von Hand an (2026-11-01)
 - [x] **Testphase:** keine – Umstieg für beide Teams auf einmal, sobald die Trainer zugestimmt haben (2026-11-01)

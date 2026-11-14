@@ -210,7 +210,7 @@ Während der Saison:
   Links von vor dieser Änderung werden beim nächsten Öffnen verschlüsselt abgelegt; ist keiner lesbar,
   gibt es einen neuen Link. Höchstens eine Mail pro Person in 10 Minuten; die Seite antwortet immer
   gleich, egal ob die Adresse bekannt ist. Gilt auch für Trainer.
-- **Trainer:** vorerst wie die Eltern ein persönlicher Link `/t/<token>` (Claude legt ihn per Admin-API an) → Cookie. Magic-Link per Mail folgt mit dem Mailversand. 4 Trainer (Martin + 3), je einem oder beiden Teams zugeordnet; Admins sehen alle Teams.
+- **Trainer:** vorerst wie die Eltern ein persönlicher Link `/t/<token>` (Claude legt ihn per Admin-API an) → Cookie. Magic-Link per Mail folgt mit dem Mailversand. 4 Trainer (Schüler: Martin + Andreas, Jugend: Michael + Klemens), je einem Team zugeordnet; Admins sehen alle Teams.
 - **Claude:** ein Admin-Token (nur Martin) im `Authorization`-Header, auf dem Server nur gehasht gespeichert (`ADMIN_TOKEN_HASH`). Endpunkte und Abläufe: Skill `.claude/skills/teamplaner-admin/SKILL.md`.
 
 ## Datenschutz (DSGVO)
