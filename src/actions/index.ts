@@ -15,22 +15,27 @@ function late(url: URL) {
 }
 
 export const server = {
-  /** Sets one answer for several events (a single tap, or "Bei allen offenen Spielen dabei"). */
+  /**
+   * Sets one answer for several events and children: a single tap, a tap for siblings in the
+   * same team, or "Bei allen offenen Spielen dabei" (`onlyOpen`: answers given stay).
+   */
   setResponses: defineAction({
     input: z.object({
-      playerId: z.uuid(),
+      playerIds: z.array(z.uuid()).min(1).max(10),
       eventIds: z.array(z.uuid()).min(1).max(200),
       status: z.enum(['in', 'out']),
+      onlyOpen: z.boolean().optional(),
     }),
-    handler: async ({ playerId, eventIds, status }, { locals, url }) => {
+    handler: async ({ playerIds, eventIds, status, onlyOpen }, { locals, url }) => {
       const guardian = locals.guardian;
       if (!guardian) throw new ActionError({ code: 'UNAUTHORIZED' });
       const db = await getDb();
       const saved = await withLateReport(db, guardian.id, late(url), () =>
-        setResponses(db, guardian.id, playerId, eventIds, status),
+        setResponses(db, guardian.id, playerIds, eventIds, status, { onlyOpen }),
       );
-      // Nothing saved: not this family's child, or the events are cancelled, past or unknown
-      if (saved.length === 0) throw new ActionError({ code: 'NOT_FOUND' });
+      // Nothing saved: not this family's child, or the events are cancelled, past or unknown.
+      // With onlyOpen, everything may have been answered meanwhile – that is fine.
+      if (saved.length === 0 && !onlyOpen) throw new ActionError({ code: 'NOT_FOUND' });
       return { saved };
     },
   }),

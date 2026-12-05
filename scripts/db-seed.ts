@@ -18,7 +18,7 @@ try {
     throw new Error('The database already has teams. db:seed only fills an empty one.');
   const tokens = await seedDemo(db, db.remote ? () => newAccessToken() : readableToken);
   console.log('Demo data added. Parent links, e.g.:');
-  for (const name of ['Müller', 'Schmidt', 'Schulz']) {
+  for (const name of ['Müller', 'Wagner', 'Schmidt', 'Schulz']) {
     console.log(`  ${name}: ${BASE_URL}/f/${tokens.get(name)}`);
   }
   // A demo coach for both teams, locally only; real coaches come through the Admin API

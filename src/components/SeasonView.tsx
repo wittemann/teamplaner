@@ -1,5 +1,6 @@
 // The season of a family on one page (mockup: Eltern-Diese-Woche.dc.html): one button per
-// child, "Diese Woche" with the next games and trainings, then tabs for all games (Dabei /
+// child, and for siblings in the same team one more that answers for all of them
+// (Eltern-Geschwister.dc.html, lib/season-state.ts "childViews"); "Diese Woche" with the next games and trainings, then tabs for all games (Dabei /
 // Nicht dabei, "Bei allen offenen Spielen dabei") and all trainings (in by default, parents
 // only opt out). Taps show at once; if saving fails, the answer goes back and a message says
 // so. Below: absences and the question about the next school holidays (components/Absences.tsx).
@@ -8,16 +9,20 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Absence, ChangedAnswer } from '../lib/absence.ts';
 import { changesByPlayer, holidayQuestions, type Holiday } from '../lib/absence-state.ts';
 import { dayOfMonth, dayRange, deadline, month, shortDate, time, weekday } from '../lib/format.ts';
-import type { SeasonChild, SeasonEvent, Status } from '../lib/season.ts';
+import type { SeasonChild, Status } from '../lib/season.ts';
 import {
   applyStatus,
+  childViews,
+  type ChildView,
   currentStatuses,
   EVENT_NEWS,
   findEvent,
   isOpen,
   openGames,
+  together,
   trainingsByMonth,
   upcomingWeek,
+  type ViewEvent,
   type Week,
 } from '../lib/season-state.ts';
 import { AbsenceSection, HolidayQuestion, type NewAbsence } from './Absences.tsx';
@@ -76,7 +81,11 @@ export default function SeasonView({
   const [children, setChildren] = useState(initialChildren);
   const [absences, setAbsences] = useState(initialAbsences);
   const focused = focusEventId ? findEvent(initialChildren, focusEventId) : undefined;
-  const [selectedId, setSelectedId] = useState(focused?.playerId ?? initialChildren[0]?.playerId);
+  const views = childViews(children);
+  const [selectedKey, setSelectedKey] = useState(
+    () =>
+      (focused && views.find((v) => v.playerIds.includes(focused.playerId))?.key) ?? views[0]?.key,
+  );
   const [tab, setTab] = useState<'games' | 'trainings' | null>(focused?.tab ?? null);
   const [error, setError] = useState<string | null>(null);
   // Read after the first render, so server and browser render the same
@@ -93,7 +102,7 @@ export default function SeasonView({
       ? EVENT_NEWS[focusNews as keyof typeof EVENT_NEWS]
       : undefined;
   const marked = (eventId: string) => (eventId === focusEventId ? { news } : undefined);
-  const child = children.find((c) => c.playerId === selectedId) ?? children[0];
+  const child = views.find((v) => v.key === selectedKey) ?? views[0];
 
   if (!child) {
     return (
@@ -104,14 +113,38 @@ export default function SeasonView({
     );
   }
 
-  async function save(eventIds: string[], status: Status) {
-    const playerId = child.playerId;
-    const before = currentStatuses(child, eventIds);
+  /**
+   * Answers for the children of the view (or one of them). With `onlyOpen`, answers a child
+   * already gave stay.
+   */
+  async function save(
+    eventIds: string[],
+    status: Status,
+    { playerIds = child.playerIds, onlyOpen = false } = {},
+  ) {
+    const before = new Map(
+      playerIds.flatMap((id) => {
+        const own = children.find((c) => c.playerId === id);
+        return own ? [[id, currentStatuses(own, eventIds)] as const] : [];
+      }),
+    );
+    const changes = new Map(
+      [...before].map(([id, statuses]) => [
+        id,
+        new Map(
+          eventIds
+            .filter((e) => !onlyOpen || statuses.get(e) === null)
+            .map((e) => [e, status] as const),
+        ),
+      ]),
+    );
+    const apply = (all: SeasonChild[], next: typeof before) =>
+      [...next].reduce((result, [id, statuses]) => applyStatus(result, id, statuses), all);
     setError(null);
-    setChildren((all) => applyStatus(all, playerId, new Map(eventIds.map((id) => [id, status]))));
-    const { error } = await actions.setResponses({ playerId, eventIds, status });
+    setChildren((all) => apply(all, changes));
+    const { error } = await actions.setResponses({ playerIds, eventIds, status, onlyOpen });
     if (error) {
-      setChildren((all) => applyStatus(all, playerId, before));
+      setChildren((all) => apply(all, before));
       setError(NOT_SAVED);
     }
   }
@@ -165,11 +198,14 @@ export default function SeasonView({
     );
 
   const open = openGames(child);
+  const count = child.playerIds.length;
   const answerable = child.games.filter((g) => !g.cancelled);
   const answered = answerable.length - open.length;
   const week = upcomingWeek(child, today);
   // Without games (winter) the trainings come first
   const shownTab = tab ?? (child.games.length === 0 ? 'trainings' : 'games');
+  const answer = (eventId: string, status: Status, playerId?: string) =>
+    save([eventId], status, playerId ? { playerIds: [playerId] } : {});
 
   return (
     <>
@@ -177,28 +213,34 @@ export default function SeasonView({
         <p class="label mb-1.5">
           Saison {child.season}
           {/* With several children the buttons below name them */}
-          {children.length === 1 && ` · ${child.firstName} · ${child.teamName}`}
+          {views.length === 1 && ` · ${child.names} · ${child.teamName}`}
         </p>
         <h1 class="heading text-4xl leading-tight">Unsere Termine</h1>
-        {children.length > 1 && (
+        {views.length > 1 && (
           <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Kind auswählen">
-            {children.map((c) => (
+            {views.map((v) => (
               <button
-                key={c.playerId}
+                key={v.key}
                 type="button"
-                aria-pressed={c.playerId === child.playerId}
-                onClick={() => setSelectedId(c.playerId)}
+                aria-pressed={v.key === child.key}
+                onClick={() => setSelectedKey(v.key)}
                 class={`min-h-11 rounded-full border-2 px-4.5 text-base font-semibold ${
-                  c.playerId === child.playerId
+                  v.key === child.key
                     ? 'border-forest bg-forest text-white'
                     : 'border-pill bg-white text-ink'
                 }`}
               >
-                {c.firstName} · {c.teamName}
-                {openGames(c).length === 0 && ' ✓'}
+                {v.label}
+                {openGames(v).length === 0 && ' ✓'}
               </button>
             ))}
           </div>
+        )}
+        {count > 1 && (
+          <p class="mt-3 text-[15px] leading-snug">
+            {child.names} spielen im selben Team: Jede Antwort hier gilt für{' '}
+            {together(count).toLowerCase()}.
+          </p>
         )}
       </div>
 
@@ -208,7 +250,7 @@ export default function SeasonView({
         </p>
       )}
 
-      {week && <ThisWeek week={week} onAnswer={(id, status) => save([id], status)} />}
+      {week && <ThisWeek week={week} count={count} onAnswer={answer} />}
 
       <div class="flex flex-col gap-3.5 px-4 pt-6 pb-2">
         <div class="flex items-baseline justify-between">
@@ -238,11 +280,14 @@ export default function SeasonView({
               save(
                 open.map((g) => g.id),
                 'in',
+                { onlyOpen: true },
               )
             }
-            class="min-h-13 w-full rounded bg-rust font-condensed text-xl font-semibold tracking-[0.04em] text-white uppercase hover:bg-rust-dark"
+            class="min-h-13 w-full rounded bg-rust px-3 font-condensed text-xl font-semibold tracking-[0.04em] text-white uppercase hover:bg-rust-dark"
           >
-            Bei allen offenen Spielen dabei
+            {count > 1
+              ? `${together(count)} bei allen offenen Spielen dabei`
+              : 'Bei allen offenen Spielen dabei'}
           </button>
         )}
       </div>
@@ -296,20 +341,17 @@ export default function SeasonView({
             <div class="flex flex-col gap-3 pt-4">
               {child.games.map((g) => (
                 <GameCard
-                  key={g.id}
+                  key={`${child.key}:${g.id}`}
                   game={g}
+                  names={child.names}
                   mark={marked(g.id)}
-                  onAnswer={(status) => save([g.id], status)}
+                  onAnswer={(status, playerId) => answer(g.id, status, playerId)}
                 />
               ))}
               {child.games.length === 0 && <p>Noch keine Spiele eingetragen.</p>}
             </div>
           ) : (
-            <Trainings
-              child={child}
-              marked={marked}
-              onAnswer={(id, status) => save([id], status)}
-            />
+            <Trainings child={child} marked={marked} onAnswer={answer} />
           )}
         </div>
       </section>
@@ -335,6 +377,37 @@ export default function SeasonView({
 
 /** A notification led to this event; `news` says why, for those who didn't read it. */
 type Mark = { news?: string };
+
+/** Siblings answered differently (or one of them not yet). */
+function differs(event: ViewEvent) {
+  return new Set(event.answers.map((a) => a.status)).size > 1;
+}
+
+/** "Lina nicht dabei · Jakob offen" */
+function eachAnswer(event: ViewEvent) {
+  const word = { in: 'dabei', out: 'nicht dabei' } as const;
+  return event.answers
+    .map((a) => `${a.firstName} ${a.status ? word[a.status] : 'offen'}`)
+    .join(' · ');
+}
+
+/** A training for one child or siblings: who is signed off, and the one quick answer. */
+function trainingState(training: ViewEvent) {
+  const n = training.answers.length;
+  const outs = training.answers.filter((a) => a.status === 'out');
+  const all = n > 1 ? `${together(n)} ` : '';
+  return {
+    out: outs.length > 0,
+    text:
+      outs.length === 0
+        ? `${all}${n > 1 ? 'dabei' : 'Dabei'} ✓`
+        : outs.length === n
+          ? `${all}${n > 1 ? 'abgemeldet' : 'Abgemeldet'}`
+          : `${outs.map((a) => a.firstName).join(', ')} abgemeldet`,
+    action: outs.length > 0 ? 'Doch dabei' : `${all}${n > 1 ? 'abmelden' : 'Abmelden'}`,
+    next: (outs.length > 0 ? 'in' : 'out') as Status,
+  };
+}
 
 function NewsLabel({ mark }: { mark: Mark }) {
   if (!mark.news) return null;
@@ -372,25 +445,33 @@ function CoachNote({ note }: { note: string }) {
 
 function GameCard({
   game,
+  names,
   mark,
   onAnswer,
 }: {
-  game: SeasonEvent;
+  game: ViewEvent;
+  /** "Lina und Jakob": the children every answer here counts for */
+  names: string;
   mark?: Mark;
-  onAnswer: (s: Status) => void;
+  /** Without playerId for all children of the card */
+  onAnswer: (s: Status, playerId?: string) => void;
 }) {
+  const [single, setSingle] = useState(false);
+  const n = game.answers.length;
+  const different = differs(game);
+  const showRows = n > 1 && (different || single);
   const open = isOpen(game);
   const late = game.respondBy !== null && new Date(game.respondBy) < new Date();
   const tag = TAGS[game.type === 'tournament' ? 'tournament' : (game.homeAway ?? '')];
   const missing = game.minPlayers ? game.minPlayers - game.confirmed : 0;
+  const look = (chosen: boolean, status: Status) =>
+    chosen
+      ? status === 'in'
+        ? 'border-jersey bg-jersey text-white'
+        : 'border-rust bg-rust text-white'
+      : 'border-pill bg-white text-ink';
   const choice = (status: Status) =>
-    `min-h-12 rounded border-2 text-[17px] font-semibold ${
-      game.status === status
-        ? status === 'in'
-          ? 'border-jersey bg-jersey text-white'
-          : 'border-rust bg-rust text-white'
-        : 'border-pill bg-white text-ink'
-    }`;
+    `min-h-12 rounded border-2 text-[17px] font-semibold ${look(game.status === status, status)}`;
 
   return (
     <article
@@ -473,14 +554,19 @@ function GameCard({
               Noch offen – bitte zu- oder absagen
             </p>
           )}
-          <div class="mt-3 grid grid-cols-2 gap-2">
+          {n > 1 && (
+            <p class="mt-3 text-[15px] font-semibold text-ink">
+              {different ? eachAnswer(game) : `Für ${names}`}
+            </p>
+          )}
+          <div class={`${n > 1 ? 'mt-2' : 'mt-3'} grid grid-cols-2 gap-2`}>
             <button
               type="button"
               aria-pressed={game.status === 'in'}
               class={choice('in')}
               onClick={() => onAnswer('in')}
             >
-              Dabei
+              {n > 1 ? `${together(n)} dabei` : 'Dabei'}
             </button>
             <button
               type="button"
@@ -488,9 +574,43 @@ function GameCard({
               class={choice('out')}
               onClick={() => onAnswer('out')}
             >
-              Nicht dabei
+              {n > 1 ? `${together(n)} nicht dabei` : 'Nicht dabei'}
             </button>
           </div>
+          {showRows && (
+            <div class="mt-3 flex flex-col gap-2 border-t border-line pt-3">
+              {game.answers.map((a) => (
+                <div
+                  key={a.playerId}
+                  class="grid grid-cols-[3.75rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2"
+                >
+                  <strong class="truncate text-ink">{a.firstName}</strong>
+                  {(['in', 'out'] as const).map((status) => (
+                    <button
+                      key={status}
+                      type="button"
+                      aria-pressed={a.status === status}
+                      aria-label={`${a.firstName} ${status === 'in' ? 'dabei' : 'nicht dabei'}`}
+                      class={`min-h-11 rounded border-2 text-[15px] font-semibold ${look(a.status === status, status)}`}
+                      onClick={() => onAnswer(status, a.playerId)}
+                    >
+                      {status === 'in' ? 'Dabei' : 'Nicht dabei'}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+          {n > 1 && !different && (
+            <button
+              type="button"
+              aria-expanded={single}
+              class="mt-2 min-h-11 text-[15px] font-semibold text-jersey underline"
+              onClick={() => setSingle(!single)}
+            >
+              {single ? 'Wieder gemeinsam antworten' : 'Einzeln antworten'}
+            </button>
+          )}
           {late && (
             <p class="mt-2 text-sm text-text-light">
               Stichtag vorbei – Änderungen gehen direkt an den Trainer.
@@ -537,11 +657,15 @@ function Tab(props: {
 /** The next games and trainings, each with its one quick answer. */
 function ThisWeek({
   week,
+  count,
   onAnswer,
 }: {
   week: Week;
+  /** How many children each answer counts for */
+  count: number;
   onAnswer: (eventId: string, status: Status) => void;
 }) {
+  const all = count > 1 ? `${together(count)} ` : '';
   return (
     <section class="flex flex-col gap-2 px-4 pt-5">
       <div class="flex items-baseline justify-between gap-3">
@@ -550,7 +674,8 @@ function ThisWeek({
       </div>
       {week.events.map((e) => {
         const training = e.type === 'training';
-        const out = e.status === 'out';
+        const state = training ? trainingState(e) : undefined;
+        const out = state ? state.out : e.status === 'out' || e.status === 'mixed';
         const open = !training && isOpen(e);
         return (
           <div
@@ -586,25 +711,31 @@ function ThisWeek({
                 >
                   {e.cancelled
                     ? `Fällt aus${e.cancelReason ? ` · ${e.cancelReason}` : ''}`
-                    : open
-                      ? 'Noch offen'
-                      : out
-                        ? training
-                          ? 'Abgemeldet'
-                          : 'Nicht dabei'
-                        : 'Dabei ✓'}
+                    : state
+                      ? state.text
+                      : differs(e)
+                        ? eachAnswer(e)
+                        : open
+                          ? 'Noch offen'
+                          : out
+                            ? `${all}${count > 1 ? 'nicht dabei' : 'Nicht dabei'}`
+                            : `${all}${count > 1 ? 'dabei' : 'Dabei'} ✓`}
                 </span>
               </div>
               {!e.cancelled &&
-                (training ? (
+                (state ? (
                   <AnswerButton
-                    positive={out}
-                    onClick={() => onAnswer(e.id, out ? 'in' : 'out')}
-                    label={out ? 'Doch dabei' : 'Abmelden'}
+                    positive={state.out}
+                    onClick={() => onAnswer(e.id, state.next)}
+                    label={state.action}
                   />
                 ) : (
                   e.status !== 'in' && (
-                    <AnswerButton positive onClick={() => onAnswer(e.id, 'in')} label="Dabei" />
+                    <AnswerButton
+                      positive
+                      onClick={() => onAnswer(e.id, 'in')}
+                      label={`${all}${count > 1 ? 'dabei' : 'Dabei'}`}
+                    />
                   )
                 ))}
             </div>
@@ -635,23 +766,32 @@ function Trainings({
   marked,
   onAnswer,
 }: {
-  child: SeasonChild;
+  child: ChildView;
   marked: (eventId: string) => Mark | undefined;
   onAnswer: (eventId: string, status: Status) => void;
 }) {
   if (child.trainings.length === 0) return <p class="pt-4">Noch keine Trainings eingetragen.</p>;
   return (
     <div class="pt-4">
-      <p class="rounded-md bg-[#EEF4E8] px-3.5 py-3 text-[15px] leading-snug text-ink">
-        {child.firstName} ist bei jedem Training automatisch dabei. Tippe nur auf{' '}
-        <strong>Abmelden</strong>, wenn {child.firstName} nicht kommen kann.
-      </p>
+      {child.playerIds.length > 1 ? (
+        <p class="rounded-md bg-[#EEF4E8] px-3.5 py-3 text-[15px] leading-snug text-ink">
+          {child.names} sind bei jedem Training automatisch dabei. Tippe nur auf{' '}
+          <strong>Abmelden</strong>, wenn sie nicht kommen können. Für ein Kind allein wähle oben
+          seinen Namen.
+        </p>
+      ) : (
+        <p class="rounded-md bg-[#EEF4E8] px-3.5 py-3 text-[15px] leading-snug text-ink">
+          {child.names} ist bei jedem Training automatisch dabei. Tippe nur auf{' '}
+          <strong>Abmelden</strong>, wenn {child.names} nicht kommen kann.
+        </p>
+      )}
       {trainingsByMonth(child).map((m) => (
         <div key={m.label}>
           <h3 class="heading mt-5 mb-1 text-xl">{m.label}</h3>
           <ul>
             {m.trainings.map((t) => {
               const mark = marked(t.id);
+              const state = trainingState(t);
               return (
                 <li
                   key={t.id}
@@ -676,17 +816,17 @@ function Trainings({
                         <span class="text-text-light">
                           Fällt aus{t.cancelReason && ` · ${t.cancelReason}`}
                         </span>
-                      ) : t.status === 'out' ? (
-                        <span class="font-semibold text-rust">Abgemeldet</span>
                       ) : (
-                        <span class="font-semibold text-jersey">Dabei ✓</span>
+                        <span class={`font-semibold ${state.out ? 'text-rust' : 'text-jersey'}`}>
+                          {state.text}
+                        </span>
                       )}
                     </div>
                     {!t.cancelled && (
                       <AnswerButton
-                        positive={t.status === 'out'}
-                        onClick={() => onAnswer(t.id, t.status === 'out' ? 'in' : 'out')}
-                        label={t.status === 'out' ? 'Doch dabei' : 'Abmelden'}
+                        positive={state.out}
+                        onClick={() => onAnswer(t.id, state.next)}
+                        label={state.action}
                       />
                     )}
                   </div>

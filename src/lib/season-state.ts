@@ -29,11 +29,13 @@ export function findEvent(children: SeasonChild[], eventId: string) {
 }
 
 /** Open = needs an answer and has none (cancelled games don't count). */
-export function isOpen(event: SeasonEvent) {
+export function isOpen(event: { cancelled: boolean; status: unknown }) {
   return !event.cancelled && event.status === null;
 }
 
-export function openGames(child: SeasonChild) {
+export function openGames<E extends { cancelled: boolean; status: unknown }>(child: {
+  games: E[];
+}) {
   return child.games.filter(isOpen);
 }
 
@@ -43,19 +45,34 @@ function withStatus(event: SeasonEvent, status: Status | null) {
   return { ...event, status, confirmed: event.confirmed + Number(isIn) - Number(wasIn) };
 }
 
-/** Sets the answer of one child for some events; the team count follows. */
+/**
+ * Sets the answer of one child for some events; the team count follows, also on the same events
+ * of siblings in the team.
+ */
 export function applyStatus(
   children: SeasonChild[],
   playerId: string,
   statuses: Map<string, Status | null>,
 ) {
-  const update = (events: SeasonEvent[]) =>
+  const child = children.find((c) => c.playerId === playerId);
+  if (!child) return children;
+  const delta = new Map<string, number>();
+  for (const e of [...child.games, ...child.trainings]) {
+    if (!statuses.has(e.id)) continue;
+    const change = Number(statuses.get(e.id) === 'in') - Number(e.status === 'in');
+    if (change !== 0) delta.set(e.id, change);
+  }
+  const own = (events: SeasonEvent[]) =>
     events.map((e) => (statuses.has(e.id) ? withStatus(e, statuses.get(e.id) ?? null) : e));
-  return children.map((child) =>
-    child.playerId === playerId
-      ? { ...child, games: update(child.games), trainings: update(child.trainings) }
-      : child,
-  );
+  const count = (events: SeasonEvent[]) =>
+    events.map((e) =>
+      delta.has(e.id) ? { ...e, confirmed: e.confirmed + (delta.get(e.id) ?? 0) } : e,
+    );
+  return children.map((c) => {
+    if (c.playerId === playerId) return { ...c, games: own(c.games), trainings: own(c.trainings) };
+    if (!c.games.some((e) => delta.has(e.id))) return c;
+    return { ...c, games: count(c.games), trainings: count(c.trainings) };
+  });
 }
 
 /** The current answers of a child for some events, to roll back a failed save. */
@@ -74,7 +91,10 @@ function addDays(day: string, days: number) {
  * The rest of this week (today to Sunday, Berlin days); when nothing is left, next week.
  * Null when neither week has anything.
  */
-export function upcomingWeek(child: SeasonChild, today: string) {
+export function upcomingWeek<E extends { startsAt: string }>(
+  child: { games: E[]; trainings: E[] },
+  today: string,
+) {
   const all = [...child.games, ...child.trainings].sort((a, b) =>
     a.startsAt.localeCompare(b.startsAt),
   );
@@ -100,8 +120,8 @@ export function upcomingWeek(child: SeasonChild, today: string) {
 }
 
 /** Trainings grouped by month ("Mai"), for the trainings tab. */
-export function trainingsByMonth(child: SeasonChild) {
-  const months: { label: string; trainings: SeasonEvent[] }[] = [];
+export function trainingsByMonth<E extends { startsAt: string }>(child: { trainings: E[] }) {
+  const months: { label: string; trainings: E[] }[] = [];
   for (const training of child.trainings) {
     const label = longMonth(training.startsAt);
     const last = months.at(-1);
@@ -111,4 +131,106 @@ export function trainingsByMonth(child: SeasonChild) {
   return months;
 }
 
-export type Week = NonNullable<ReturnType<typeof upcomingWeek>>;
+export type Week = NonNullable<ReturnType<typeof upcomingWeek<ViewEvent>>>;
+
+/** One child's answer to an event of a view. */
+export type ChildAnswer = { playerId: string; firstName: string; status: Status | null };
+
+/**
+ * An event as a view shows it. `status` is the answer of all its children: the same for all,
+ * null while one of them is open, "mixed" when they answered differently.
+ */
+export type ViewEvent = Omit<SeasonEvent, 'status'> & {
+  status: Status | 'mixed' | null;
+  answers: ChildAnswer[];
+};
+
+/**
+ * What one button at the top of the season page shows: one child, or siblings in the same
+ * team together, where every answer counts for all of them.
+ */
+export type ChildView = {
+  key: string;
+  label: string;
+  /** "Lina und Jakob" */
+  names: string;
+  playerIds: string[];
+  teamName: string;
+  season: number;
+  games: ViewEvent[];
+  trainings: ViewEvent[];
+};
+
+export function joinNames(names: string[]) {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} und ${names.at(-1)}`;
+}
+
+/** "Beide" for two children, "Alle" for more. */
+export function together(n: number) {
+  return n === 2 ? 'Beide' : 'Alle';
+}
+
+function joinStatus(statuses: (Status | null)[]) {
+  if (statuses.every((s) => s === statuses[0])) return statuses[0];
+  return statuses.includes(null) ? null : ('mixed' as const);
+}
+
+function joinEvents(children: SeasonChild[], pick: (c: SeasonChild) => SeasonEvent[]) {
+  const [first, ...rest] = children;
+  const others = rest.map((c) => ({ child: c, byId: new Map(pick(c).map((e) => [e.id, e])) }));
+  // Trainings without an answer count as "in"
+  const plain = (e: SeasonEvent) => (e.type === 'training' ? (e.status ?? 'in') : e.status);
+  return pick(first).map((event) => {
+    const own = [
+      { child: first, event },
+      ...others.flatMap(({ child, byId }) => {
+        const e = byId.get(event.id);
+        return e ? [{ child, event: e }] : [];
+      }),
+    ];
+    return {
+      ...event,
+      status: own.length === 1 ? event.status : joinStatus(own.map((o) => plain(o.event))),
+      answers: own.map((o) => ({
+        playerId: o.child.playerId,
+        firstName: o.child.firstName,
+        status: plain(o.event),
+      })),
+    };
+  });
+}
+
+function view(children: SeasonChild[], label: string) {
+  const [first] = children;
+  return {
+    key: children.map((c) => c.playerId).join('+'),
+    label,
+    names: joinNames(children.map((c) => c.firstName)),
+    playerIds: children.map((c) => c.playerId),
+    teamName: first.teamName,
+    season: first.season,
+    games: joinEvents(children, (c) => c.games),
+    trainings: joinEvents(children, (c) => c.trainings),
+  };
+}
+
+/**
+ * The buttons at the top of the season page: each child on its own; siblings in the same team
+ * also together, first, since they usually come together.
+ */
+export function childViews(children: SeasonChild[]) {
+  const teams = new Map<string, SeasonChild[]>();
+  for (const child of children) {
+    const key = `${child.season} ${child.teamName}`;
+    teams.set(key, [...(teams.get(key) ?? []), child]);
+  }
+  return [...teams.values()].flatMap((team) =>
+    team.length === 1
+      ? [view(team, `${team[0].firstName} · ${team[0].teamName}`)]
+      : [
+          view(team, `${team.map((c) => c.firstName).join(' + ')} · ${team[0].teamName}`),
+          ...team.map((c) => view([c], c.firstName)),
+        ],
+  );
+}

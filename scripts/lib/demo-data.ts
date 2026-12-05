@@ -58,6 +58,7 @@ const SCHUELER: TeamSetup = {
     ['Emma', 'Weber', 2016],
     ['Finn', 'Meyer', 2015],
     ['Lina', 'Wagner', 2016],
+    ['Jakob', 'Wagner', 2015],
     ['Paul', 'Becker', 2015],
     ['Clara', 'Hoffmann', 2016],
     ['Jonas', 'Schäfer', 2015],
@@ -223,7 +224,7 @@ export async function seedDemo(db: ScriptDb, tokenFor: (lastName: string) => str
   for (const setup of [SCHUELER, JUGEND]) {
     const team = await insert('team', { name: setup.name, season: 2027 });
 
-    const players: { id: string; lastName: string }[] = [];
+    const players: { id: string; firstName: string; lastName: string }[] = [];
     for (const [firstName, lastName, birthYear] of setup.kids) {
       const player = await insert('player', {
         first_name: firstName,
@@ -235,7 +236,7 @@ export async function seedDemo(db: ScriptDb, tokenFor: (lastName: string) => str
         guardian_id: (await family(lastName)).id,
         player_id: player.id,
       });
-      players.push({ id: player.id, lastName });
+      players.push({ id: player.id, firstName, lastName });
     }
 
     for (const [i, game] of setup.games.entries()) {
@@ -260,6 +261,10 @@ export async function seedDemo(db: ScriptDb, tokenFor: (lastName: string) => str
         let status: 'in' | 'out' | null = roll < 0.55 ? 'in' : roll < 0.7 ? 'out' : null;
         if (player.lastName === 'Müller') {
           status = setup === JUGEND ? 'in' : i < 2 ? 'in' : i === 6 ? 'out' : null;
+        }
+        // The Wagner siblings play in the same team: mostly the same answer, one game differs
+        if (player.lastName === 'Wagner') {
+          status = i < 2 ? 'in' : i === 4 ? (player.firstName === 'Lina' ? 'out' : 'in') : null;
         }
         if (status) {
           await insert('response', {
@@ -288,7 +293,12 @@ export async function seedDemo(db: ScriptDb, tokenFor: (lastName: string) => str
         cancel_reason: HOLIDAYS[date] ?? null,
       });
       for (const player of players) {
-        const out = player.lastName === 'Müller' ? date === '2027-04-29' : random() < 0.08;
+        const out =
+          player.lastName === 'Müller'
+            ? date === '2027-04-29'
+            : player.lastName === 'Wagner'
+              ? date === '2027-04-27' && player.firstName === 'Jakob'
+              : random() < 0.08;
         if (out) {
           await insert('response', {
             event_id: event.id,

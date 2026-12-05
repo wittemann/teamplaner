@@ -70,6 +70,7 @@ Für Spiele dagegen **ausdrückliche** Zusage zu Saisonbeginn (keine Antwort = o
 
 - [x] Persönlicher Link, kein Login
 - [x] Saisonansicht aller eigenen Kinder, „Bei allen dabei“, Ausnahmen, Abwesenheitszeitraum
+- [x] Geschwister im selben Team: eigene Ansicht „Lina + Jakob“ (voreingestellt), jede Antwort gilt für beide; bei unterschiedlichen Antworten eine Zeile pro Kind. Einzeln geht über den Knopf des Kindes. Erinnerungs-Mail bleibt pro Kind.
 - [x] Bei jedem Spiel: Teamzahl („Noch 2 Zusagen bis 9“) und Stichtag
 - [x] Schulferien-Frage („Seid ihr in den Pfingstferien weg?“), Ferien als Schnellauswahl bei Abwesenheit
 - [x] Antworten direkt aus der Erinnerungs-Mail (`/antwort/<token>`)

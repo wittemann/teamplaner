@@ -132,16 +132,18 @@ export async function loadSeason(db: Db, guardianId: string, now = new Date()) {
 }
 
 /**
- * Saves answers of one child for the given events. Only events of the child's teams count;
- * cancelled and past events are skipped. Returns the IDs that were saved.
+ * Saves answers of some children for the given events. Only events of the children's teams
+ * count; cancelled and past events are skipped. With `onlyOpen`, existing answers stay as they
+ * are ("Bei allen offenen Spielen dabei" for siblings with different answers). Returns the IDs
+ * of the events that were saved.
  */
 export async function setResponses(
   db: Db,
   guardianId: string,
-  playerId: string,
+  playerIds: string[],
   eventIds: string[],
   status: Status,
-  now = new Date(),
+  { now = new Date(), onlyOpen = false } = {},
 ) {
   const rows = await db.query<{ event_id: string }>(
     `INSERT INTO response (event_id, player_id, status, responded_by, updated_at)
@@ -150,13 +152,16 @@ export async function setResponses(
        JOIN player p ON p.id = g.player_id
        JOIN team_member m ON m.player_id = p.id AND m.active
        JOIN event e ON e.team_id = m.team_id
-      WHERE g.guardian_id = $1 AND p.id = $2 AND e.id = ANY($3::uuid[])
+      WHERE g.guardian_id = $1 AND p.id = ANY($2::uuid[]) AND e.id = ANY($3::uuid[])
         AND NOT e.cancelled AND coalesce(e.ends_at, e.starts_at) >= $5
-     ON CONFLICT (event_id, player_id)
-       DO UPDATE SET status = excluded.status, responded_by = excluded.responded_by,
-                     updated_at = excluded.updated_at
+     ON CONFLICT (event_id, player_id) ${
+       onlyOpen
+         ? 'DO NOTHING'
+         : `DO UPDATE SET status = excluded.status, responded_by = excluded.responded_by,
+                     updated_at = excluded.updated_at`
+     }
      RETURNING event_id`,
-    [guardianId, playerId, eventIds, status, now],
+    [guardianId, playerIds, eventIds, status, now],
   );
-  return rows.map((row) => row.event_id);
+  return [...new Set(rows.map((row) => row.event_id))];
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SeasonChild, SeasonEvent } from './season.ts';
 import {
   applyStatus,
+  childViews,
   currentStatuses,
   eventLink,
   findEvent,
@@ -81,8 +82,18 @@ describe('season state', () => {
     expect(back.games).toEqual(ella.games);
   });
 
+  it('keeps the team count of a sibling in the same team in step', () => {
+    const jakob = { ...ella, playerId: 'jakob', firstName: 'Jakob' };
+    const [, after] = applyStatus([ella, jakob], 'ella', new Map([['g2', 'in']]));
+    expect(after.games.map((g) => [g.status, g.confirmed])).toEqual([
+      ['in', 10],
+      [null, 8],
+      ['out', 4],
+    ]);
+  });
+
   it('leaves other children alone', () => {
-    const ben = { ...ella, playerId: 'ben' };
+    const ben = { ...ella, playerId: 'ben', games: [game('j1', null)] };
     const [, benAfter] = applyStatus([ella, ben], 'ella', new Map([['g2', 'in']]));
     expect(benAfter).toBe(ben);
   });
@@ -125,5 +136,55 @@ describe('upcoming week', () => {
       ['April', 1],
       ['Mai', 1],
     ]);
+  });
+});
+
+describe('child views', () => {
+  const training = (id: string, status: SeasonEvent['status']) =>
+    ({ ...game(id, status), type: 'training' }) satisfies SeasonEvent;
+  const lina: SeasonChild = {
+    ...ella,
+    playerId: 'lina',
+    firstName: 'Lina',
+    games: [game('g1', 'in'), game('g2', null), game('g3', 'out'), game('g4', null)],
+    trainings: [training('t1', null), training('t2', 'out')],
+  };
+  const jakob: SeasonChild = {
+    ...lina,
+    playerId: 'jakob',
+    firstName: 'Jakob',
+    games: [game('g1', 'in'), game('g2', 'in'), game('g3', 'in'), game('g4', null)],
+    trainings: [training('t1', 'in'), training('t2', null)],
+  };
+  const ben: SeasonChild = { ...ella, playerId: 'ben', firstName: 'Ben', teamName: 'Jugend' };
+
+  it('shows each child alone when the teams differ', () => {
+    expect(childViews([ella, ben]).map((v) => v.label)).toEqual(['Ella · Schüler', 'Ben · Jugend']);
+  });
+
+  it('puts siblings in the same team together first', () => {
+    const views = childViews([lina, jakob, ben]);
+    expect(views.map((v) => [v.label, v.playerIds])).toEqual([
+      ['Lina + Jakob · Schüler', ['lina', 'jakob']],
+      ['Lina', ['lina']],
+      ['Jakob', ['jakob']],
+      ['Ben · Jugend', ['ben']],
+    ]);
+    expect(views[0].names).toBe('Lina und Jakob');
+  });
+
+  it('joins the answers: the same, open, or mixed', () => {
+    const [both, alone] = childViews([lina, jakob]);
+    expect(both.games.map((g) => g.status)).toEqual(['in', null, 'mixed', null]);
+    expect(both.games[2].answers).toEqual([
+      { playerId: 'lina', firstName: 'Lina', status: 'out' },
+      { playerId: 'jakob', firstName: 'Jakob', status: 'in' },
+    ]);
+    expect(alone.games.map((g) => g.status)).toEqual(['in', null, 'out', null]);
+  });
+
+  it('counts trainings without an answer as "in"', () => {
+    const [both] = childViews([lina, jakob]);
+    expect(both.trainings.map((t) => t.status)).toEqual(['in', 'mixed']);
   });
 });

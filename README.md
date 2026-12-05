@@ -64,7 +64,8 @@ tippen **„Bei allen dabei“** und nehmen nur die Ausnahmen raus – fertig in
 ```bash
 npm install
 npm run db:reset   # lokale Datenbank (PGlite in .pglite/) mit Testdaten neu anlegen
-npm run dev        # http://localhost:4321/f/dev-mueller (Familie mit 2 Kindern)
+npm run dev        # http://localhost:4321/f/dev-mueller (Familie mit 2 Kindern in 2 Teams)
+                   # http://localhost:4321/f/dev-wagner (Geschwister im selben Team)
                    # http://localhost:4321/t/dev-trainer (Trainerbereich)
 ```
 

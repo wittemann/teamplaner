@@ -93,7 +93,9 @@ describe('late changes', () => {
   });
 
   it('mails the team coach when a family says no after the deadline', async () => {
-    await withLateReport(db, anna, deps, () => setResponses(db, anna, ella, [late, early], 'out'));
+    await withLateReport(db, anna, deps, () =>
+      setResponses(db, anna, [ella], [late, early], 'out'),
+    );
     expect(mails.map((m) => m.to)).toEqual(['tom@example.org']);
     const [mail] = mails;
     expect(mail.subject).toMatch(/^Späte Absage: Ella M\. – vs\. Karlsruhe \(/);
@@ -104,8 +106,8 @@ describe('late changes', () => {
   });
 
   it('stays quiet when nothing late changes', async () => {
-    await withLateReport(db, anna, deps, () => setResponses(db, anna, ella, [late], 'in'));
-    await withLateReport(db, anna, deps, () => setResponses(db, anna, ella, [early], 'out'));
+    await withLateReport(db, anna, deps, () => setResponses(db, anna, [ella], [late], 'in'));
+    await withLateReport(db, anna, deps, () => setResponses(db, anna, [ella], [early], 'out'));
     expect(mails).toEqual([]);
   });
 
@@ -127,7 +129,7 @@ describe('late changes', () => {
 
   it('never throws when the mail fails', async () => {
     const before = await lateWindow(db, anna);
-    await setResponses(db, anna, ella, [late], 'out');
+    await setResponses(db, anna, [ella], [late], 'out');
     const result = await reportLateChanges(db, before, await lateWindow(db, anna), {
       origin: ORIGIN,
       send: async () => {
@@ -147,7 +149,7 @@ describe('late changes', () => {
         payloads.push(payload);
       };
       await withLateReport(db, anna, { ...deps, push }, () =>
-        setResponses(db, anna, ella, [late], 'out'),
+        setResponses(db, anna, [ella], [late], 'out'),
       );
       expect(mails).toEqual([]);
       const message = JSON.parse(payloads[0]);
@@ -161,7 +163,7 @@ describe('late changes', () => {
         throw Object.assign(new Error('gone'), { statusCode: 410 });
       };
       await withLateReport(db, anna, { ...deps, push }, () =>
-        setResponses(db, anna, ella, [late], 'out'),
+        setResponses(db, anna, [ella], [late], 'out'),
       );
       expect(mails.map((m) => m.to)).toEqual(['tom@example.org']);
       expect(await db.query('SELECT 1 FROM push_subscription')).toEqual([]);
