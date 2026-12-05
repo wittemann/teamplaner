@@ -48,5 +48,6 @@ Optik wie die Homepage bretten-kangaroos.net (Quelle: `bretten-kangaroos.net/src
 | `Eltern-Hinweise.dc.html`    | Eltern · Home-Bildschirm + Push aktivieren                                 |
 | `Eltern-Mail.dc.html`        | Eltern · Erinnerungs-Mail mit Antwort-Knöpfen                              |
 | `Eltern-Link.dc.html`        | Eltern · Link verloren                                                     |
+| `Eltern-Geschwister.dc.html` | Eltern · Geschwister im selben Team: gemeinsam oder einzeln antworten      |
 | `Trainer-Uebersicht.dc.html` | Trainer · Übersicht (Matrix, Erinnerungsplan, ohne Push, späte Änderungen) |
 | `Trainer-Termin.dc.html`     | Trainer · Termin (Listen, Hinweis, WhatsApp, persönlicher Anstoß)          |

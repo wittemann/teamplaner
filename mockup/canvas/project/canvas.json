@@ -91,6 +91,14 @@
       "h": 2400,
       "title": "Variante B · Diese Woche + Reiter",
       "is_interactive": true
+    },
+    "Eltern-Geschwister.dc.html": {
+      "x": 0,
+      "y": 8760,
+      "w": 390,
+      "h": 2600,
+      "title": "Geschwister · gemeinsam antworten",
+      "is_interactive": true
     }
   },
   "order": [
@@ -103,7 +111,8 @@
     "Trainer-Uebersicht.dc.html",
     "Trainer-Termin.dc.html",
     "Eltern-Zeitstrahl.dc.html",
-    "Eltern-Diese-Woche.dc.html"
+    "Eltern-Diese-Woche.dc.html",
+    "Eltern-Geschwister.dc.html"
   ],
   "notes": {
     "rowParents": {
@@ -126,6 +135,13 @@
       "text": "Eltern – Trainings sichtbarer (Varianten)",
       "kind": "title1",
       "maxW": 860
+    },
+    "rowSiblings": {
+      "x": 0,
+      "y": 8460,
+      "text": "Eltern – Geschwister im selben Team",
+      "kind": "title1",
+      "maxW": 1400
     }
   },
   "designSystems": []

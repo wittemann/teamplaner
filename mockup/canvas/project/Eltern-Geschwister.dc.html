@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Eltern – Geschwister im selben Team</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;family=Barlow+Condensed:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFFFF}
+a{color:#1E7B3C}a:hover{color:#23461E}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 2600px; box-sizing: border-box; background: #FFFFFF; font-family: 'Barlow', sans-serif; font-size: 17px; line-height: 1.5; color: #4A4A4A">
+
+  <header style="background: #23461E; color: #FFFFFF; height: 64px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span style="width: 40px; height: 40px; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; overflow: hidden">
+        <img src="/_blob/599ac6bdfb647e1da09f106751ec0de4" alt="" style="width: 34px; height: 34px; object-fit: contain">
+      </span>
+      <span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 18px; line-height: 1; text-transform: uppercase; letter-spacing: 0.04em">Bretten<br>Kangaroos</span>
+    </div>
+    <span style="font-size: 15px; color: #C7D8B8">Familie Wagner</span>
+  </header>
+
+  <div style="background: #F7F6F1; border-bottom: 1px solid #E3E3DE; padding: 28px 16px 22px">
+    <p style="margin: 0 0 6px; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 15px; text-transform: uppercase; letter-spacing: 0.1em; color: #A3500F">Saison 2027 · Schüler</p>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 36px; line-height: 1.1; text-transform: uppercase; letter-spacing: 0.02em; color: #1D231B">Unsere Termine</h1>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px" role="group" aria-label="Kind auswählen">
+      <sc-for list="{{pills}}" as="p" hint-placeholder-count="3">
+        <button type="button" onClick="{{p.pick}}" aria-pressed="{{p.active}}" style="{{p.style}}">{{p.label}}</button>
+      </sc-for>
+    </div>
+    <sc-if value="{{both}}" hint-placeholder-val="{{ true }}">
+      <p style="margin: 12px 0 0; font-size: 15px; line-height: 1.4; color: #4A4A4A">Mia und Leo spielen im selben Team: Jede Antwort hier gilt für beide.</p>
+    </sc-if>
+  </div>
+
+  <section style="padding: 20px 16px 0; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+      <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 26px; text-transform: uppercase; letter-spacing: 0.02em; color: #1D231B">Diese Woche</h2>
+      <span style="font-size: 14px; color: #6B6F68">19.–25. April</span>
+    </div>
+    <sc-for list="{{week}}" as="e" hint-placeholder-count="3">
+      <div style="{{e.rowStyle}}">
+        <div style="width: 52px; flex-shrink: 0; text-align: center; border-radius: 4px; background: #FFFFFF; padding: 4px 0; display: flex; flex-direction: column; line-height: 1.1">
+          <span style="font-size: 13px; font-weight: 600; color: #6B6F68; text-transform: uppercase">{{e.dow}}</span>
+          <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 24px; font-weight: 700; color: #1D231B">{{e.day}}</span>
+        </div>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3">
+          <strong style="color: #1D231B; font-size: 17px">{{e.title}}</strong>
+          <span style="font-size: 14px; color: #4A4A4A">{{e.time}}</span>
+          <span style="{{e.statusStyle}}">{{e.statusText}}</span>
+        </div>
+        <sc-if value="{{e.hasAction}}" hint-placeholder-val="{{ true }}">
+          <button type="button" onClick="{{e.act}}" style="{{e.actStyle}}">{{e.actLabel}}</button>
+        </sc-if>
+      </div>
+    </sc-for>
+  </section>
+
+  <div style="padding: 24px 16px 8px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <strong style="color: #1D231B; font-size: 18px">{{statusText}}</strong>
+      <span style="font-size: 15px; color: #6B6F68">{{answeredText}}</span>
+    </div>
+    <div style="height: 10px; border-radius: 999px; background: #E3E3DE; overflow: hidden" role="img" aria-label="{{answeredText}}">
+      <div style="height: 10px; background: #1E7B3C; width: {{progress}}"></div>
+    </div>
+    <sc-if value="{{hasOpen}}" hint-placeholder-val="{{ true }}">
+      <button type="button" onClick="{{allIn}}" style="min-height: 52px; width: 100%; border: 0; border-radius: 4px; background: #A3500F; color: #FFFFFF; font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer">{{allInLabel}}</button>
+    </sc-if>
+  </div>
+
+  <div style="padding: 20px 16px 0">
+    <div role="group" aria-label="Spiele oder Trainings zeigen" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 2px solid #E3E3DE">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+        <button type="button" onClick="{{t.pick}}" aria-pressed="{{t.active}}" style="{{t.style}}">
+          <span>{{t.label}}</span>
+          <span style="{{t.badgeStyle}}">{{t.badge}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <sc-if value="{{showGames}}" hint-placeholder-val="{{ true }}">
+    <div style="padding: 16px 16px 0; display: flex; flex-direction: column; gap: 12px">
+      <sc-for list="{{games}}" as="g" hint-placeholder-count="7">
+        <div style="{{g.cardStyle}}">
+          <div style="display: flex; gap: 14px">
+            <div style="width: 56px; flex-shrink: 0; text-align: center; border-radius: 4px; background: #F7F6F1; padding: 6px 0; display: flex; flex-direction: column; line-height: 1.1">
+              <span style="font-size: 13px; font-weight: 600; color: #6B6F68; text-transform: uppercase">{{g.dow}}</span>
+              <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 28px; font-weight: 700; color: #1D231B">{{g.day}}</span>
+              <span style="font-size: 13px; font-weight: 600; color: #6B6F68; text-transform: uppercase">{{g.mon}}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+              <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+                <strong style="color: #1D231B; font-size: 18px">{{g.title}}</strong>
+                <span style="font-size: 13px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: #E3E3DE; color: #3A3F38">{{g.tag}}</span>
+              </div>
+              <span style="font-size: 15px; color: #4A4A4A">{{g.time}}</span>
+              <span style="font-size: 15px; color: #6B6F68">{{g.place}}</span>
+              <span style="{{g.needStyle}}">{{g.need}}</span>
+              <span style="font-size: 14px; color: #6B6F68">{{g.due}}</span>
+            </div>
+          </div>
+          <sc-if value="{{g.isOpen}}" hint-placeholder-val="{{ false }}">
+            <p style="margin: 12px 0 0; font-size: 14px; font-weight: 600; color: #A3500F; text-transform: uppercase; letter-spacing: 0.06em">{{g.openText}}</p>
+          </sc-if>
+          <sc-if value="{{g.showWho}}" hint-placeholder-val="{{ true }}">
+            <p style="margin: 12px 0 0; font-size: 15px; font-weight: 600; color: #1D231B">{{g.who}}</p>
+          </sc-if>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px">
+            <button type="button" onClick="{{g.setIn}}" aria-pressed="{{g.isIn}}" style="{{g.inStyle}}">{{g.inLabel}}</button>
+            <button type="button" onClick="{{g.setOut}}" aria-pressed="{{g.isOut}}" style="{{g.outStyle}}">{{g.outLabel}}</button>
+          </div>
+          <sc-if value="{{g.showRows}}" hint-placeholder-val="{{ false }}">
+            <div style="margin-top: 12px; padding-top: 4px; border-top: 1px solid #E3E3DE; display: flex; flex-direction: column">
+              <sc-for list="{{g.rows}}" as="c" hint-placeholder-count="2">
+                <div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; margin-top: 8px">
+                  <strong style="color: #1D231B; font-size: 16px">{{c.name}}</strong>
+                  <button type="button" onClick="{{c.setIn}}" aria-pressed="{{c.isIn}}" aria-label="{{c.inAria}}" style="{{c.inStyle}}">Dabei</button>
+                  <button type="button" onClick="{{c.setOut}}" aria-pressed="{{c.isOut}}" aria-label="{{c.outAria}}" style="{{c.outStyle}}">Nicht dabei</button>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{g.canToggle}}" hint-placeholder-val="{{ true }}">
+            <button type="button" onClick="{{g.toggleRows}}" aria-expanded="{{g.showRows}}" style="margin-top: 10px; min-height: 44px; padding: 0; border: 0; background: transparent; color: #1E7B3C; font-family: 'Barlow', sans-serif; font-size: 15px; font-weight: 600; text-decoration: underline; cursor: pointer">{{g.toggleLabel}}</button>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showTrainings}}" hint-placeholder-val="{{ false }}">
+    <div style="padding: 16px 16px 0">
+      <div style="padding: 12px 14px; border-radius: 6px; background: #EEF4E8; font-size: 15px; line-height: 1.4; color: #1D231B">
+        <strong>Di + Do, 17:30–19:00 · Kangaroos Ballpark.</strong> {{trainingInfo}}
+      </div>
+      <sc-for list="{{months}}" as="m" hint-placeholder-count="3">
+        <div>
+          <h3 style="margin: 20px 0 4px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 20px; text-transform: uppercase; letter-spacing: 0.04em; color: #1D231B">{{m.label}}</h3>
+          <ul style="list-style: none; margin: 0; padding: 0">
+            <sc-for list="{{m.rows}}" as="t" hint-placeholder-count="8">
+              <li style="min-height: 60px; border-bottom: 1px solid #E3E3DE; display: flex; align-items: center; gap: 12px; padding: 6px 0">
+                <strong style="width: 84px; flex-shrink: 0; color: #1D231B">{{t.dow}} {{t.date}}</strong>
+                <span style="{{t.statusStyle}}">{{t.statusText}}</span>
+                <sc-if value="{{t.hasAction}}" hint-placeholder-val="{{ true }}">
+                  <button type="button" onClick="{{t.act}}" style="{{t.actStyle}}">{{t.actLabel}}</button>
+                </sc-if>
+              </li>
+            </sc-for>
+          </ul>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <div style="padding: 28px 16px 40px; display: flex; flex-direction: column; gap: 10px; font-size: 15px">
+    <a href="#">Termine im Kalender abonnieren</a>
+    <span style="color: #6B6F68">Dieser Link ist nur für Familie Wagner. Bitte nicht weitergeben.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startView":{"editor":"enum","options":["both","mia","leo"],"default":"both"},"startTab":{"editor":"enum","options":["games","trainings"],"default":"games"},"$preview":{"width":390,"height":2600}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      r: {
+        mia: { g3: 'in', g7: 'out' },
+        leo: { g3: 'in', g7: 'in' }
+      },
+      out: { mia: {}, leo: { '2027-04-22': true } },
+      open: {},
+      view: null,
+      tab: null
+    };
+  }
+  renderVals() {
+    var self = this;
+    var NAMES = { mia: 'Mia', leo: 'Leo' };
+    var DOW = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+    var MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+    var MONL = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    var DAY = 86400000;
+    var d = function (m, day) { return new Date(Date.UTC(2027, m - 1, day)); };
+    var iso = function (x) { return x.toISOString().slice(0, 10); };
+    var two = function (n) { return String(n).padStart(2, '0'); };
+    var weekEnd = d(4, 25);
+    var cancelled = { '2027-05-06': 'Christi Himmelfahrt', '2027-05-27': 'Fronleichnam' };
+    var base = [
+      { id: 'g2', date: d(4, 24), title: 'bei Mannheim', tag: 'Auswärts', time: 'Treffpunkt 9:00 · Spielbeginn 11:30', short: 'Treffpunkt 9:00 · Abfahrt am Ballpark', place: 'Abfahrt am Ballpark', have: 7, due: 'Antwort bis Do 22.04., 20 Uhr' },
+      { id: 'g3', date: d(5, 8), title: 'vs. Karlsruhe', tag: 'Heim', time: 'Treffpunkt 9:30 · Spielbeginn 11:00', place: 'Kangaroos Ballpark', have: 7, due: 'Antwort bis Do 06.05., 20 Uhr' },
+      { id: 'g4', date: d(5, 22), title: 'bei Pforzheim', tag: 'Auswärts', time: 'Treffpunkt 9:15 · Spielbeginn 11:00', place: 'Abfahrt am Ballpark', have: 8, due: 'Antwort bis Do 20.05., 20 Uhr' },
+      { id: 'g5', date: d(6, 5), title: 'Schüler-Cup', tag: 'Turnier', time: 'Treffpunkt 8:30 · ganztägig', place: 'Kangaroos Ballpark', have: 10, due: 'Antwort bis Do 03.06., 20 Uhr' },
+      { id: 'g6', date: d(6, 19), title: 'vs. Mannheim', tag: 'Heim', time: 'Treffpunkt 9:30 · Spielbeginn 11:00', place: 'Kangaroos Ballpark', have: 6, due: 'Antwort bis Do 17.06., 20 Uhr' },
+      { id: 'g7', date: d(6, 26), title: 'bei Heidelberg', tag: 'Auswärts', time: 'Treffpunkt 9:00 · Spielbeginn 11:00', place: 'Abfahrt am Ballpark', have: 10, due: 'Antwort bis Do 24.06., 20 Uhr' },
+      { id: 'g8', date: d(7, 10), title: 'vs. Pforzheim', tag: 'Heim', time: 'Treffpunkt 9:30 · Spielbeginn 11:00', place: 'Kangaroos Ballpark', have: 7, due: 'Antwort bis Do 08.07., 20 Uhr' }
+    ];
+    var view = this.state.view || this.props.startView || 'both';
+    // The children this view answers for: both, or the one picked
+    var kids = view === 'both' ? ['mia', 'leo'] : [view];
+    var both = kids.length > 1;
+    var who = kids.map(function (k) { return NAMES[k]; }).join(' und ');
+    var r = this.state.r;
+    var out = this.state.out;
+
+    var setGame = function (id, ks, v) {
+      var next = { mia: Object.assign({}, self.state.r.mia), leo: Object.assign({}, self.state.r.leo) };
+      ks.forEach(function (k) { next[k][id] = v; });
+      self.setState({ r: next });
+    };
+    var setTraining = function (key, ks, isOut) {
+      var next = { mia: Object.assign({}, self.state.out.mia), leo: Object.assign({}, self.state.out.leo) };
+      ks.forEach(function (k) { next[k][key] = isOut; });
+      self.setState({ out: next });
+    };
+    var btn = 'min-height: 48px; border-radius: 4px; font-family: \'Barlow\', sans-serif; font-size: 17px; font-weight: 600; cursor: pointer; ';
+    var small = 'min-height: 44px; border-radius: 4px; font-family: \'Barlow\', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; ';
+    var idle = 'background: #FFFFFF; color: #1D231B; border: 2px solid #C9C9C2';
+    var inOn = 'background: #1E7B3C; color: #FFFFFF; border: 2px solid #1E7B3C';
+    var outOn = 'background: #A3500F; color: #FFFFFF; border: 2px solid #A3500F';
+    var quick = 'min-height: 44px; padding: 0 12px; border-radius: 4px; background: #FFFFFF; font-family: \'Barlow\', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; ';
+
+    var games = base.map(function (g) {
+      var vals = kids.map(function (k) { return r[k][g.id] || null; });
+      var same = vals.every(function (v) { return v === vals[0]; });
+      var v = same ? vals[0] : 'mixed';
+      var anyOpen = vals.some(function (x) { return !x; });
+      var ins = ['mia', 'leo'].filter(function (k) { return r[k][g.id] === 'in'; }).length;
+      var have = g.have + ins;
+      var missing = 9 - have;
+      var expanded = !!self.state.open[g.id];
+      var showRows = both && (!same || expanded);
+      var whoText = v === 'mixed'
+        ? kids.map(function (k) { var x = r[k][g.id]; return NAMES[k] + (x === 'in' ? ' dabei' : x === 'out' ? ' nicht dabei' : ' offen'); }).join(' · ')
+        : 'Für ' + who;
+      return Object.assign({}, g, {
+        dow: DOW[g.date.getUTCDay()], day: two(g.date.getUTCDate()), mon: MON[g.date.getUTCMonth()],
+        need: missing > 0 ? (missing === 1 ? 'Noch 1 Zusage bis 9 Spieler' : 'Noch ' + missing + ' Zusagen bis 9 Spieler') : have + ' dabei – genug Spieler',
+        needStyle: 'font-size: 15px; font-weight: 600; color: ' + (missing > 0 ? '#A3500F' : '#1E7B3C'),
+        isIn: v === 'in', isOut: v === 'out', isOpen: anyOpen, allIn: v === 'in',
+        openText: 'Noch offen – bitte zu- oder absagen',
+        showWho: both, who: whoText,
+        inLabel: both ? 'Beide dabei' : 'Dabei',
+        outLabel: both ? 'Beide nicht' : 'Nicht dabei',
+        setIn: function () { setGame(g.id, kids, 'in'); },
+        setOut: function () { setGame(g.id, kids, 'out'); },
+        cardStyle: 'border-radius: 6px; padding: 16px; background: #FFFFFF; ' + (anyOpen ? 'border: 2px solid #A3500F' : 'border: 1px solid #E3E3DE'),
+        inStyle: btn + (v === 'in' ? inOn : idle),
+        outStyle: btn + (v === 'out' ? outOn : idle),
+        showRows: showRows,
+        rows: kids.map(function (k) {
+          var x = r[k][g.id];
+          return {
+            name: NAMES[k], isIn: x === 'in', isOut: x === 'out',
+            inAria: NAMES[k] + ' dabei', outAria: NAMES[k] + ' nicht dabei',
+            setIn: function () { setGame(g.id, [k], 'in'); },
+            setOut: function () { setGame(g.id, [k], 'out'); },
+            inStyle: small + (x === 'in' ? inOn : idle),
+            outStyle: small + (x === 'out' ? outOn : idle)
+          };
+        }),
+        // Different answers keep the rows open; with the same answer they fold back
+        canToggle: both && same,
+        toggleLabel: expanded ? 'Wieder gemeinsam antworten' : 'Einzeln antworten',
+        toggleRows: function () {
+          var next = Object.assign({}, self.state.open);
+          next[g.id] = !expanded;
+          self.setState({ open: next });
+        }
+      });
+    });
+
+    var trainings = [];
+    for (var t = d(4, 20).getTime(); t <= d(7, 8).getTime(); t += DAY) {
+      var day = new Date(t);
+      var wd = day.getUTCDay();
+      if (wd !== 2 && wd !== 4) continue;
+      (function (date) {
+        var key = iso(date);
+        var reason = cancelled[key];
+        var outs = kids.filter(function (k) { return !!out[k][key]; });
+        var anyOut = !reason && outs.length > 0;
+        var statusText = reason ? 'Fällt aus · ' + reason
+          : outs.length === 0 ? (both ? 'Beide dabei ✓' : 'Dabei ✓')
+          : outs.length === kids.length ? (both ? 'Beide abgemeldet' : 'Abgemeldet')
+          : NAMES[outs[0]] + ' abgemeldet';
+        trainings.push({
+          date: date, dow: DOW[wd], day: two(date.getUTCDate()), date2: two(date.getUTCDate()) + '.' + two(date.getUTCMonth() + 1) + '.',
+          hasAction: !reason, anyOut: anyOut,
+          actLabel: anyOut ? 'Doch dabei' : (both ? 'Beide abmelden' : 'Abmelden'),
+          actStyle: quick + (anyOut ? 'border: 2px solid #1E7B3C; color: #1E7B3C' : 'border: 2px solid #C9C9C2; color: #1D231B'),
+          act: function () { setTraining(key, kids, !anyOut); },
+          statusText: statusText,
+          statusStyle: 'flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: ' + (reason ? '#6B6F68' : (anyOut ? '#A3500F' : '#1E7B3C'))
+        });
+      })(day);
+    }
+
+    var rowBase = 'min-height: 64px; border-radius: 6px; padding: 10px 12px; display: flex; align-items: center; gap: 12px; background: ';
+    var week = [];
+    trainings.filter(function (x) { return x.date <= weekEnd; }).forEach(function (x) {
+      week.push({
+        date: x.date, dow: x.dow, day: x.day, title: 'Training', time: '17:30–19:00 · Ballpark',
+        statusText: x.statusText, statusStyle: 'font-size: 14px; font-weight: 600; color: ' + (x.anyOut ? '#A3500F' : '#1E7B3C'),
+        hasAction: x.hasAction, act: x.act, actLabel: x.actLabel, actStyle: x.actStyle,
+        rowStyle: rowBase + (x.anyOut ? '#FFF4E5' : '#F7F6F1')
+      });
+    });
+    games.filter(function (g) { return g.date <= weekEnd; }).forEach(function (g) {
+      week.push({
+        date: g.date, dow: g.dow, day: g.day, title: g.title, time: g.short,
+        statusText: g.isOpen ? 'Noch offen' : (g.isIn ? (both ? 'Beide dabei ✓' : 'Dabei ✓') : (g.isOut ? 'Nicht dabei' : g.who)),
+        statusStyle: 'font-size: 14px; font-weight: 600; color: ' + (g.isIn ? '#1E7B3C' : '#A3500F'),
+        hasAction: !g.isIn, act: g.setIn, actLabel: both ? 'Beide dabei' : 'Dabei',
+        actStyle: quick + 'border: 2px solid #1E7B3C; color: #1E7B3C',
+        rowStyle: rowBase + '#FFFFFF; border: 2px solid ' + (g.isOpen ? '#A3500F' : '#E3E3DE')
+      });
+    });
+    week.sort(function (a, b) { return a.date - b.date; });
+
+    var months = [];
+    trainings.forEach(function (x) {
+      var label = MONL[x.date.getUTCMonth()];
+      var last = months[months.length - 1];
+      if (!last || last.label !== label) { last = { label: label, rows: [] }; months.push(last); }
+      last.rows.push({ dow: x.dow, date: x.date2, statusText: x.statusText, statusStyle: x.statusStyle, hasAction: x.hasAction, act: x.act, actLabel: x.actLabel, actStyle: x.actStyle });
+    });
+
+    var openCount = games.filter(function (g) { return g.isOpen; }).length;
+    var answered = games.length - openCount;
+    var offs = trainings.filter(function (x) { return x.anyOut; }).length;
+    var tab = this.state.tab || this.props.startTab || 'games';
+    var tabBase = 'min-height: 52px; margin-bottom: -2px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: \'Barlow Condensed\', sans-serif; font-size: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; ';
+    var badgeBase = 'font-family: \'Barlow\', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; padding: 1px 8px; border-radius: 999px; ';
+    var tabs = [
+      { id: 'games', label: 'Spiele', badge: openCount > 0 ? openCount + ' offen' : 'alle ✓', warn: openCount > 0 },
+      { id: 'trainings', label: 'Trainings', badge: offs === 0 ? String(trainings.length) : offs + ' abgemeldet', warn: false }
+    ].map(function (x) {
+      var active = tab === x.id;
+      return {
+        label: x.label, badge: x.badge, active: active,
+        style: tabBase + (active ? 'color: #1D231B; border-bottom: 3px solid #1E7B3C' : 'color: #6B6F68; border-bottom: 3px solid transparent'),
+        badgeStyle: badgeBase + (x.warn ? 'background: #A3500F; color: #FFFFFF' : 'background: #E3E3DE; color: #3A3F38'),
+        pick: function () { self.setState({ tab: x.id }); }
+      };
+    });
+
+    var pillBase = 'min-height: 44px; padding: 0 18px; border-radius: 999px; font-family: \'Barlow\', sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; ';
+    var pills = [
+      { id: 'both', label: 'Mia + Leo' },
+      { id: 'mia', label: 'Mia' },
+      { id: 'leo', label: 'Leo' }
+    ].map(function (p) {
+      var active = view === p.id;
+      return {
+        label: p.label, active: active,
+        style: pillBase + (active ? 'border: 2px solid #23461E; background: #23461E; color: #FFFFFF' : 'border: 2px solid #C9C9C2; background: #FFFFFF; color: #1D231B'),
+        pick: function () { self.setState({ view: p.id }); }
+      };
+    });
+
+    return {
+      pills: pills,
+      both: both,
+      week: week,
+      games: games,
+      months: months,
+      tabs: tabs,
+      showGames: tab === 'games',
+      showTrainings: tab === 'trainings',
+      hasOpen: openCount > 0,
+      statusText: openCount > 0 ? (openCount === 1 ? 'Noch 1 Spiel offen' : 'Noch ' + openCount + ' Spiele offen') : 'Saison bestätigt ✓',
+      answeredText: answered + ' von ' + games.length + ' beantwortet',
+      progress: Math.round(answered / games.length * 100) + '%',
+      allInLabel: both ? 'Beide bei allen offenen Spielen dabei' : 'Bei allen offenen Spielen dabei',
+      trainingInfo: both
+        ? 'Mia und Leo sind automatisch dabei. Tippe nur auf Abmelden, wenn sie nicht kommen können – für einen allein oben das Kind wählen.'
+        : who + ' ist automatisch dabei. Tippe nur auf Abmelden, wenn ' + who + ' nicht kommen kann.',
+      allIn: function () {
+        var next = { mia: Object.assign({}, self.state.r.mia), leo: Object.assign({}, self.state.r.leo) };
+        base.forEach(function (g) { kids.forEach(function (k) { if (!next[k][g.id]) next[k][g.id] = 'in'; }); });
+        self.setState({ r: next });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>
